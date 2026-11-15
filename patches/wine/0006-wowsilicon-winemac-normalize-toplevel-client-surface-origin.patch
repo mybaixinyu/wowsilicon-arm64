@@ -33,9 +33,10 @@ index 83ca9f27a9..bd37ceb4a5 100644
  
      surface = client_surface_create(&macdrv_client_surface_funcs, hwnd, pixel_format, raw);
  
-@@ -1752,7 +1755,9 @@ struct client_surface *macdrv_CreateClientSurface(HWND hwnd, int pixel_format, B
+@@ -1752,8 +1755,10 @@ struct client_surface *macdrv_CreateClientSurface(HWND hwnd, int pixel_format, B
      {
          struct macdrv_win_data *data;
+         bool toplevel_view = false;
  
 -        surface->cocoa_view = macdrv_create_view(cgrect_from_rect(surface->client.monitor_rect));
 +        rect = surface->client.monitor_rect;
