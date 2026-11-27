@@ -1,5 +1,5 @@
 diff --git a/bin/bundle-wine.sh b/bin/bundle-wine.sh
-index a6d6f47..06e7f66 100755
+index a6d6f47..7579469 100755
 --- a/bin/bundle-wine.sh
 +++ b/bin/bundle-wine.sh
 @@ -37,6 +37,12 @@ case "$LOADER_TIMESTAMP" in
@@ -134,3 +134,37 @@ index a6d6f47..06e7f66 100755
      if [ ! -f "$unixdir/wine" ] || [ -L "$unixdir/wine" ]; then
          echo "Error: no loader binary at $UNIX_DIR/wine"
          exit 1
+@@ -3869,16 +3973,23 @@ check_loader_app() {
+         echo "Error: $bundle/bin/wine --version failed"
+         exit 1
+     fi
+-    for pair in "CFBundleShortVersionString=$(loader_short_version "$version")" \
+-                "CFBundleVersion=$(loader_bundle_version "$version")"; do
+-        if [ "$(/usr/libexec/PlistBuddy -c "Print :${pair%%=*}" "$app/Contents/Info.plist" 2>/dev/null)" \
+-                != "${pair#*=}" ]; then
+-            echo "Error: wine.app's Info.plist does not set ${pair%%=*} to ${pair#*=}, which the"
+-            echo "loader's version $version gives"
+-            exit 1
+-        fi
+-    done
+-    echo "  wine.app's version is $(loader_short_version "$version") ($(loader_bundle_version "$version"))."
++    if [ -n "$LOADER_APP" ]; then
++        # The app is the release's, signed with its own Info.plist, so the two
++        # keys name the loader release's tree, not this build's; package_prebuilt_loader
++        # compared the loader binaries themselves.
++        echo "  wine.app's version is $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist") ($(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Contents/Info.plist")), from the loader release."
++    else
++        for pair in "CFBundleShortVersionString=$(loader_short_version "$version")" \
++                    "CFBundleVersion=$(loader_bundle_version "$version")"; do
++            if [ "$(/usr/libexec/PlistBuddy -c "Print :${pair%%=*}" "$app/Contents/Info.plist" 2>/dev/null)" \
++                    != "${pair#*=}" ]; then
++                echo "Error: wine.app's Info.plist does not set ${pair%%=*} to ${pair#*=}, which the"
++                echo "loader's version $version gives"
++                exit 1
++            fi
++        done
++        echo "  wine.app's version is $(loader_short_version "$version") ($(loader_bundle_version "$version"))."
++    fi
+     if [ "$LOADER_TIMESTAMP" = 1 ]; then
+         echo "  wine.app is signed by $LOADER_IDENTITY_NAME with the hardened runtime, a secure timestamp"
+     else
