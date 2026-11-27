@@ -1,8 +1,8 @@
 diff --git a/bin/bundle-wine.sh b/bin/bundle-wine.sh
-index 1eb1862..ea0ef3d 100755
+index a6d6f47..06e7f66 100755
 --- a/bin/bundle-wine.sh
 +++ b/bin/bundle-wine.sh
-@@ -26,6 +26,12 @@ case "$LOADER_TIMESTAMP" in
+@@ -37,6 +37,12 @@ case "$LOADER_TIMESTAMP" in
      0|1) ;;
      *) echo "Error: LOADER_TIMESTAMP must be 0 or 1, not '$LOADER_TIMESTAMP'"; exit 1 ;;
  esac
@@ -15,7 +15,7 @@ index 1eb1862..ea0ef3d 100755
  
  # `make install` may rebuild any stale targets, including PE modules that need mingw.
  if [ -d "$MINGW_DIR/bin" ]; then
-@@ -983,6 +989,10 @@ check_dxmt_build() {
+@@ -3558,6 +3564,10 @@ check_test_components() {
  # costs nothing.
  loader_preflight() {
      local expires now appid certs cert i id
@@ -26,7 +26,7 @@ index 1eb1862..ea0ef3d 100755
      if [ ! -f "$LOADER_PROFILE" ]; then
          echo "Error: no provisioning profile at $LOADER_PROFILE"
          exit 1
-@@ -1050,6 +1060,96 @@ loader_preflight() {
+@@ -3625,6 +3635,96 @@ loader_preflight() {
      echo "  Loader: $LOADER_BUNDLE_ID, signed by $LOADER_IDENTITY_NAME (profile expires $expires)."
  }
  
@@ -123,10 +123,10 @@ index 1eb1862..ea0ef3d 100755
  # The entitlements the loader claims on top of the profile's, for the hardened
  # runtime, which notarization and Mach9's install verification require. Each
  # lifts a restriction of the runtime that Wine runs into:
-@@ -1096,6 +1196,10 @@ com.apple.security.device.audio-input"
- # secure timestamp from Apple's server.
+@@ -3698,6 +3798,10 @@ loader_bundle_version() {
  package_loader() {
-     local app="$unixdir/wine.app" ents="$TMP_DIR/loader-entitlements.plist" version key
+     local app="$unixdir/wine.app" ents="$TMP_DIR/loader-entitlements.plist" wine_version key
+     local short_version bundle_version
 +    if [ -n "$LOADER_APP" ]; then
 +        package_prebuilt_loader
 +        return
