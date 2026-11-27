@@ -365,7 +365,8 @@ jobs:
       - name: Package
         run: |
           name="wowsilicon-arm64-$(git -C src describe --tags --always)"
-          scripts/bin/ci/package.sh "$name" "$RUNNER_TEMP/release"
+          # Local commits and a file:// FEX have no public source; patch 0002 lets package.sh accept that.
+          PACKAGE_LOCAL_SOURCES=1 scripts/bin/ci/package.sh "$name" "$RUNNER_TEMP/release"
           # The commits package.sh's notes name, in full, and the Homebrew
           # formulae as the brew action's manifest has them (brew.sh checks
           # every one is installed at that version).

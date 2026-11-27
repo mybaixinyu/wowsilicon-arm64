@@ -1,0 +1,42 @@
+diff --git a/bin/ci/package.sh b/bin/ci/package.sh
+index a5e5df0..3046d8e 100755
+--- a/bin/ci/package.sh
++++ b/bin/ci/package.sh
+@@ -253,19 +253,27 @@ echo "==> Notes ($NOTES)"
+ sed 's/^/    /' "$NOTES"
+ echo "==> Sources ($SOURCES)"
+ sed 's/^/    /' "$SOURCES"
+-if [ -n "$UNPUBLISHED" ]; then
++if [ -n "$UNPUBLISHED" ] && [ "${PACKAGE_LOCAL_SOURCES:-0}" = 1 ]; then
++    # PACKAGE_LOCAL_SOURCES=1: a build for local use, from commits no public
++    # repository serves. The lines keep no URL, and tag-forks.sh cannot read
++    # them; the release steps do not run for such a build.
++    echo "  WARNING: these sources of $SOURCES are not published (local build):"
++    printf '%s' "$UNPUBLISHED"
++elif [ -n "$UNPUBLISHED" ]; then
+     echo "Error: these sources of $SOURCES are not published:"
+     printf '%s' "$UNPUBLISHED"
+     exit 1
+ fi
+ # Each line as tag-forks.sh will read it; an unpublished source stopped the
+ # script above already.
+-n=0
+-while IFS= read -r line; do
+-    n=$((n + 1))
+-    if ! sources_line_ok "$line"; then
+-        echo "Error: line $n of $SOURCES is not \"<name> <https repository URL> <full commit>\";"
+-        echo "its source has no public repository or no commit"
+-        exit 1
+-    fi
+-done < "$SOURCES"
++if [ "${PACKAGE_LOCAL_SOURCES:-0}" != 1 ]; then
++    n=0
++    while IFS= read -r line; do
++        n=$((n + 1))
++        if ! sources_line_ok "$line"; then
++            echo "Error: line $n of $SOURCES is not \"<name> <https repository URL> <full commit>\";"
++            echo "its source has no public repository or no commit"
++            exit 1
++        fi
++    done < "$SOURCES"
++fi
