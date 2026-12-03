@@ -1,8 +1,8 @@
 diff --git a/bin/bundle-wine.sh b/bin/bundle-wine.sh
-index a6d6f47..7579469 100755
+index e0fd3cb..e6e9c5d 100755
 --- a/bin/bundle-wine.sh
 +++ b/bin/bundle-wine.sh
-@@ -37,6 +37,12 @@ case "$LOADER_TIMESTAMP" in
+@@ -40,6 +40,12 @@ case "$LOADER_TIMESTAMP" in
      0|1) ;;
      *) echo "Error: LOADER_TIMESTAMP must be 0 or 1, not '$LOADER_TIMESTAMP'"; exit 1 ;;
  esac
@@ -15,10 +15,10 @@ index a6d6f47..7579469 100755
  
  # `make install` may rebuild any stale targets, including PE modules that need mingw.
  if [ -d "$MINGW_DIR/bin" ]; then
-@@ -3558,6 +3564,10 @@ check_test_components() {
+@@ -4152,6 +4158,10 @@ check_build_loader() {
  # costs nothing.
  loader_preflight() {
-     local expires now appid certs cert i id
+     local expires now certs cert i id
 +    if [ -n "$LOADER_APP" ]; then
 +        loader_preflight_prebuilt
 +        return
@@ -26,7 +26,7 @@ index a6d6f47..7579469 100755
      if [ ! -f "$LOADER_PROFILE" ]; then
          echo "Error: no provisioning profile at $LOADER_PROFILE"
          exit 1
-@@ -3625,6 +3635,96 @@ loader_preflight() {
+@@ -4211,6 +4221,97 @@ loader_preflight() {
      echo "  Loader: $LOADER_BUNDLE_ID, signed by $LOADER_IDENTITY_NAME (profile expires $expires)."
  }
  
@@ -100,11 +100,12 @@ index a6d6f47..7579469 100755
 +# install` left is compared with the app's and then replaced by the app.
 +package_prebuilt_loader() {
 +    local app="$unixdir/wine.app"
-+    if [ ! -f "$unixdir/wine" ] || [ -L "$unixdir/wine" ]; then
-+        echo "Error: no loader binary at $UNIX_DIR/wine"
++    if [ ! -f "$app/Contents/MacOS/wine" ] || [ -L "$app/Contents/MacOS/wine" ]; then
++        echo "Error: no loader binary at $UNIX_DIR/wine.app/Contents/MacOS/wine (make install"
++        echo "builds it from Wine's arm64-patched branch at wine-11.23 or later)"
 +        exit 1
 +    fi
-+    loader_layout "$unixdir/wine" > "$TMP_DIR/loader-built.txt"
++    loader_layout "$app/Contents/MacOS/wine" > "$TMP_DIR/loader-built.txt"
 +    loader_layout "$LOADER_APP/Contents/MacOS/wine" > "$TMP_DIR/loader-app.txt"
 +    if ! cmp -s "$TMP_DIR/loader-built.txt" "$TMP_DIR/loader-app.txt"; then
 +        echo "Error: the loader this build made is not the one in LOADER_APP=$LOADER_APP:"
@@ -112,7 +113,7 @@ index a6d6f47..7579469 100755
 +        exit 1
 +    fi
 +    echo "    the built loader matches $LOADER_APP section by section"
-+    rm "$unixdir/wine"
++    rm -rf "$app"
 +    ditto "$LOADER_APP" "$app"
 +    ln -s wine.app/Contents/MacOS/wine "$unixdir/wine"
 +    rm -f "$WINE_DIR/bin/wine"
@@ -123,18 +124,18 @@ index a6d6f47..7579469 100755
  # The entitlements the loader claims on top of the profile's, for the hardened
  # runtime, which notarization and Mach9's install verification require. Each
  # lifts a restriction of the runtime that Wine runs into:
-@@ -3698,6 +3798,10 @@ loader_bundle_version() {
+@@ -4264,6 +4365,10 @@ com.apple.security.device.audio-input"
+ # from Apple's server, which replaces the ad hoc signature.
  package_loader() {
-     local app="$unixdir/wine.app" ents="$TMP_DIR/loader-entitlements.plist" wine_version key
-     local short_version bundle_version
+     local app="$unixdir/wine.app" ents="$TMP_DIR/loader-entitlements.plist" key
 +    if [ -n "$LOADER_APP" ]; then
 +        package_prebuilt_loader
 +        return
 +    fi
-     if [ ! -f "$unixdir/wine" ] || [ -L "$unixdir/wine" ]; then
-         echo "Error: no loader binary at $UNIX_DIR/wine"
-         exit 1
-@@ -3869,16 +3973,23 @@ check_loader_app() {
+     if [ ! -f "$app/Contents/MacOS/wine" ] || [ -L "$app/Contents/MacOS/wine" ]; then
+         echo "Error: no loader binary at $UNIX_DIR/wine.app/Contents/MacOS/wine (make install"
+         echo "builds it from Wine's arm64-patched branch at wine-11.23 or later)"
+@@ -4417,16 +4522,23 @@ check_loader_app() {
          echo "Error: $bundle/bin/wine --version failed"
          exit 1
      fi
