@@ -184,9 +184,9 @@ jobs:
           ! /usr/libexec/PlistBuddy -c 'Print :LSApplicationCategoryType' "$app/Contents/Info.plist"
           test -f "$app/Contents/Resources/Wine/lib/mtld3d.conf"
           cmp "$RUNNER_TEMP/preview/WoWSilicon_3.3.0_Preview.app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Contents/Resources/Patching/DllLoader/libDllLdr.dll" \
-            "$app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Patching/winerosetta/libDllLdr.dll"
-          echo "b112d83db4dda8c334b85bf7f4adfdddc5a58e478b15734a012f616dc78307c0  $app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Patching/libSiliconPatch/wotlk/libSiliconPatch.dll" | shasum -a 256 -c
-          echo "2a8f5f76a0332665623c96bef0669f5a8ca2de55297f76cf0fcb00951f1ddfab  $app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Patching/dxvk-kosmickrisp/d3d9.dll" | shasum -a 256 -c
+            "$app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Contents/Resources/Patching/winerosetta/libDllLdr.dll"
+          echo "b112d83db4dda8c334b85bf7f4adfdddc5a58e478b15734a012f616dc78307c0  $app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Contents/Resources/Patching/libSiliconPatch/wotlk/libSiliconPatch.dll" | shasum -a 256 -c
+          echo "2a8f5f76a0332665623c96bef0669f5a8ca2de55297f76cf0fcb00951f1ddfab  $app/Contents/Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/Contents/Resources/Patching/dxvk-kosmickrisp/d3d9.dll" | shasum -a 256 -c
           vk="$app/Contents/Resources/Wine/lib/vulkan"
           codesign --verify --strict --verbose "$vk/libvulkan_kosmickrisp.dylib"
           test -f "$vk/icd.d/$(plutil -extract ICD.library_path raw -o - "$vk/icd.d/KosmicKrisp_icd.json")"
