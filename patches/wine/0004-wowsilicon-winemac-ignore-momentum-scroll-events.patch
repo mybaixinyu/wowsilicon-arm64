@@ -1,11 +1,12 @@
 diff --git a/dlls/winemac.drv/cocoa_app.m b/dlls/winemac.drv/cocoa_app.m
-index 1823a86a27..f005409160 100644
+index a1cee82..728bc2d 100644
 --- a/dlls/winemac.drv/cocoa_app.m
 +++ b/dlls/winemac.drv/cocoa_app.m
-@@ -1734,6 +1734,14 @@ - (void) handleMouseButton:(NSEvent*)theEvent
- 
+@@ -1894,6 +1894,14 @@ - (void) handleMouseButton:(NSEvent*)theEvent
      - (void) handleScrollWheel:(NSEvent*)theEvent
      {
+         int x_scroll = 0, y_scroll = 0;
++
 +        /* Do not turn macOS trackpad momentum into Windows wheel input.  Games
 +           commonly bind the wheel to discrete actions such as camera zoom, for
 +           which events continuing after the fingers have lifted are harmful.
@@ -13,11 +14,10 @@ index 1823a86a27..f005409160 100644
 +           momentum phase and continue through the normal path below. */
 +        if ([theEvent momentumPhase] != NSEventPhaseNone)
 +            return;
-+
          WineWindow* window;
  
          if (mouseCaptureWindow)
-@@ -1805,13 +1813,16 @@ - (void) handleScrollWheel:(NSEvent*)theEvent
+@@ -1960,13 +1968,16 @@ - (void) handleScrollWheel:(NSEvent*)theEvent
                     So, negate the X scroll value to translate. */
                  x = -x;
  
@@ -38,5 +38,5 @@ index 1823a86a27..f005409160 100644
 -                if (use_precise_scrolling)
 +                if (use_precise_scrolling && !continuous)
                  {
-                     event->mouse_scroll.x_scroll = x;
-                     event->mouse_scroll.y_scroll = y;
+                     x_scroll = x;
+                     y_scroll = y;

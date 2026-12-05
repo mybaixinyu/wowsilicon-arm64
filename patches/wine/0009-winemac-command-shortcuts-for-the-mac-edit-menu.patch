@@ -1,8 +1,8 @@
 diff --git a/dlls/winemac.drv/cocoa_app.h b/dlls/winemac.drv/cocoa_app.h
-index 65bff1044e..8d67f93915 100644
+index b450cff..37fb974 100644
 --- a/dlls/winemac.drv/cocoa_app.h
 +++ b/dlls/winemac.drv/cocoa_app.h
-@@ -102,6 +102,8 @@ @interface WineApplicationController : NSObject <NSApplicationDelegate>
+@@ -105,6 +105,8 @@ @interface WineApplicationController : NSObject <NSApplicationDelegate>
      BOOL beenActive;
  
      NSMutableSet* windowsBeingDragged;
@@ -11,7 +11,7 @@ index 65bff1044e..8d67f93915 100644
  }
  
  @property (nonatomic) CGEventSourceKeyboardType keyboardType;
-@@ -144,6 +146,9 @@ - (void) updateFullscreenWindows;
+@@ -150,6 +152,9 @@ - (void) updateFullscreenWindows;
      - (BOOL) handleEvent:(NSEvent*)anEvent;
      - (void) didSendEvent:(NSEvent*)anEvent;
  
@@ -22,10 +22,10 @@ index 65bff1044e..8d67f93915 100644
  
  
 diff --git a/dlls/winemac.drv/cocoa_app.m b/dlls/winemac.drv/cocoa_app.m
-index 224591aa6c..97c22c032f 100644
+index a1cee82..69e22b6 100644
 --- a/dlls/winemac.drv/cocoa_app.m
 +++ b/dlls/winemac.drv/cocoa_app.m
-@@ -230,6 +230,62 @@ - (void) dealloc
+@@ -243,6 +243,62 @@ - (void) dealloc
          [super dealloc];
      }
  
@@ -88,7 +88,7 @@ index 224591aa6c..97c22c032f 100644
      - (void) transformProcessToForeground:(BOOL)activateIfTransformed
      {
          if ([NSApp activationPolicy] != NSApplicationActivationPolicyRegular)
-@@ -285,6 +341,23 @@ - (void) transformProcessToForeground:(BOOL)activateIfTransformed
+@@ -298,6 +354,23 @@ - (void) transformProcessToForeground:(BOOL)activateIfTransformed
              [item setSubmenu:submenu];
              [mainMenu addItem:item];
  
@@ -112,7 +112,7 @@ index 224591aa6c..97c22c032f 100644
              // Window menu
              submenu = [[[NSMenu alloc] initWithTitle:WineLocalizedString(STRING_MENU_WINDOW)] autorelease];
              [submenu addItemWithTitle:WineLocalizedString(STRING_MENU_ITEM_MINIMIZE)
-@@ -311,6 +384,9 @@ - (void) transformProcessToForeground:(BOOL)activateIfTransformed
+@@ -324,6 +397,9 @@ - (void) transformProcessToForeground:(BOOL)activateIfTransformed
              [NSApp setMainMenu:mainMenu];
              [NSApp setWindowsMenu:submenu];
  
@@ -122,8 +122,8 @@ index 224591aa6c..97c22c032f 100644
              [NSApp setApplicationIconImage:self.applicationIcon];
          }
      }
-@@ -1985,6 +2061,16 @@ - (void) setupObservations
-             NSWindow* window = [note object];
+@@ -2132,6 +2208,16 @@ - (void) setupObservations
+             TRACE("NSWindowDidBecomeKeyNotification win %p\n", window);
              [keyWindows removeObjectIdenticalTo:window];
              [keyWindows insertObject:window atIndex:0];
 +            // CrossOver Hack 10912: Mac Edit menu
@@ -140,10 +140,10 @@ index 224591aa6c..97c22c032f 100644
  
          [nc addObserverForName:NSWindowWillCloseNotification
 diff --git a/dlls/winemac.drv/cocoa_window.m b/dlls/winemac.drv/cocoa_window.m
-index 73c0138c6b..d5ac8879c1 100644
+index 801f289..f7f3fc2 100644
 --- a/dlls/winemac.drv/cocoa_window.m
 +++ b/dlls/winemac.drv/cocoa_window.m
-@@ -2532,6 +2532,8 @@ - (BOOL) validateMenuItem:(NSMenuItem *)menuItem
+@@ -2679,6 +2679,8 @@ - (BOOL) validateMenuItem:(NSMenuItem *)menuItem
  
          if ([menuItem action] == @selector(makeKeyAndOrderFront:))
              ret = [self isKeyWindow] || (!self.disabled && !self.noForeground);
@@ -152,7 +152,7 @@ index 73c0138c6b..d5ac8879c1 100644
          if ([menuItem action] == @selector(toggleFullScreen:) && (self.disabled || maximized))
              ret = NO;
  
-@@ -2656,6 +2658,69 @@ - (void) miniaturizeForWin32
+@@ -2814,6 +2816,69 @@ - (void) miniaturizeForWin32
          [super miniaturize:nil];
      }
  
@@ -222,7 +222,7 @@ index 73c0138c6b..d5ac8879c1 100644
      - (void) miniaturize:(id)sender
      {
          /* When Stage Manager is enabled, miniaturize: just moves the app/window to
-@@ -2895,6 +2960,19 @@ - (void) applicationDidUnhide
+@@ -3086,6 +3151,19 @@ - (void) applicationDidUnhide
      }
  
  
@@ -243,10 +243,10 @@ index 73c0138c6b..d5ac8879c1 100644
       * ---------- NSWindowDelegate methods ----------
       */
 diff --git a/dlls/winemac.drv/event.c b/dlls/winemac.drv/event.c
-index d70fd514d6..d94a493181 100644
+index a40cb31..3532ff3 100644
 --- a/dlls/winemac.drv/event.c
 +++ b/dlls/winemac.drv/event.c
-@@ -40,6 +40,7 @@ static const char *dbgstr_event(int type)
+@@ -38,6 +38,7 @@ static const char *dbgstr_event(int type)
          "APP_QUIT_REQUESTED",
          "CLIENT_SURFACE_PRESENTED",
          "DISPLAYS_CHANGED",
@@ -254,7 +254,7 @@ index d70fd514d6..d94a493181 100644
          "HOTKEY_PRESS",
          "KEY_PRESS",
          "KEY_RELEASE",
-@@ -91,6 +92,8 @@ static macdrv_event_mask get_event_mask(DWORD mask)
+@@ -79,6 +80,8 @@ static macdrv_event_mask get_event_mask(DWORD mask)
  
      if (mask & QS_KEY)
      {
@@ -263,7 +263,7 @@ index d70fd514d6..d94a493181 100644
          event_mask |= event_mask_for_type(KEY_PRESS);
          event_mask |= event_mask_for_type(KEY_RELEASE);
          event_mask |= event_mask_for_type(KEYBOARD_CHANGED);
-@@ -338,6 +341,10 @@ void macdrv_handle_event(const macdrv_event *event)
+@@ -301,6 +304,10 @@ void macdrv_handle_event(const macdrv_event *event)
      case DISPLAYS_CHANGED:
          macdrv_displays_changed(event);
          break;
@@ -275,10 +275,10 @@ index d70fd514d6..d94a493181 100644
          macdrv_hotkey_press(event);
          break;
 diff --git a/dlls/winemac.drv/keyboard.c b/dlls/winemac.drv/keyboard.c
-index e7138e47e9..d9fc9ed4ed 100644
+index b317b1f..96ddf2e 100644
 --- a/dlls/winemac.drv/keyboard.c
 +++ b/dlls/winemac.drv/keyboard.c
-@@ -1045,6 +1045,176 @@ void macdrv_keyboard_changed(const macdrv_event *event)
+@@ -1048,6 +1048,176 @@ void macdrv_keyboard_changed(const macdrv_event *event)
  }
  
  
@@ -456,10 +456,10 @@ index e7138e47e9..d9fc9ed4ed 100644
   *              macdrv_hotkey_press
   *
 diff --git a/dlls/winemac.drv/macdrv.h b/dlls/winemac.drv/macdrv.h
-index 113a642324..65f424e8e7 100644
+index 915bb1d..40f7a49 100644
 --- a/dlls/winemac.drv/macdrv.h
 +++ b/dlls/winemac.drv/macdrv.h
-@@ -298,6 +298,8 @@ extern void macdrv_ime_set_text(HWND hwnd, CFStringRef text, bool complete,
+@@ -319,6 +319,8 @@ extern void macdrv_send_mouse_input(HWND hwnd, UINT flags, int x, int y,
  extern void macdrv_release_capture(HWND hwnd, const macdrv_event *event);
  
  extern void macdrv_compute_keyboard_layout(struct macdrv_thread_data *thread_data);
@@ -469,10 +469,10 @@ index 113a642324..65f424e8e7 100644
  extern void macdrv_key_event(HWND hwnd, const macdrv_event *event);
  extern void macdrv_hotkey_press(const macdrv_event *event);
 diff --git a/dlls/winemac.drv/macdrv_cocoa.h b/dlls/winemac.drv/macdrv_cocoa.h
-index 5da706398b..a90f036646 100644
+index 52f2cd8..42da0b5 100644
 --- a/dlls/winemac.drv/macdrv_cocoa.h
 +++ b/dlls/winemac.drv/macdrv_cocoa.h
-@@ -67,6 +67,22 @@
+@@ -69,6 +69,22 @@
      TOPMOST_FLOAT_INACTIVE_ALL,
  };
  
@@ -495,7 +495,7 @@ index 5da706398b..a90f036646 100644
  enum {
      GL_SURFACE_IN_FRONT_OPAQUE,
      GL_SURFACE_IN_FRONT_TRANSPARENT,
-@@ -103,6 +119,8 @@
+@@ -106,6 +122,8 @@
  /* main */
  extern int topmost_float_inactive;
  extern bool capture_displays_for_fullscreen;
@@ -504,7 +504,7 @@ index 5da706398b..a90f036646 100644
  extern bool left_option_is_alt;
  extern bool right_option_is_alt;
  extern bool left_command_is_ctrl;
-@@ -262,6 +280,7 @@ static inline CGPoint cgpoint_win_from_mac(CGPoint point)
+@@ -260,6 +278,7 @@ static inline CGPoint cgpoint_win_from_mac(CGPoint point)
      APP_QUIT_REQUESTED,
      CLIENT_SURFACE_PRESENTED,
      DISPLAYS_CHANGED,
@@ -512,7 +512,7 @@ index 5da706398b..a90f036646 100644
      HOTKEY_PRESS,
      KEY_PRESS,
      KEY_RELEASE,
-@@ -318,6 +337,11 @@ static inline CGPoint cgpoint_win_from_mac(CGPoint point)
+@@ -306,6 +325,11 @@ static inline CGPoint cgpoint_win_from_mac(CGPoint point)
          struct {
              bool activating;
          }                                           displays_changed;
@@ -525,7 +525,7 @@ index 5da706398b..a90f036646 100644
              unsigned int    vkey;
              unsigned int    mod_flags;
 diff --git a/dlls/winemac.drv/macdrv_main.c b/dlls/winemac.drv/macdrv_main.c
-index 91d90b1519..17a6049da1 100644
+index 7b080e3..451d4f3 100644
 --- a/dlls/winemac.drv/macdrv_main.c
 +++ b/dlls/winemac.drv/macdrv_main.c
 @@ -41,6 +41,8 @@ int topmost_float_inactive = TOPMOST_FLOAT_INACTIVE_NONFULLSCREEN;
@@ -537,7 +537,7 @@ index 91d90b1519..17a6049da1 100644
  bool left_option_is_alt = false;
  bool right_option_is_alt = false;
  bool left_command_is_ctrl = false;
-@@ -320,6 +322,18 @@ static void setup_options(void)
+@@ -321,6 +323,18 @@ static void setup_options(void)
      if (!get_config_key(hkey, appkey, "AllowSetGamma", buffer, sizeof(buffer)))
          allow_set_gamma = IS_OPTION_TRUE(buffer[0]);
  
