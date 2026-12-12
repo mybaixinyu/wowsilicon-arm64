@@ -1,5 +1,5 @@
 diff --git a/bin/bundle-wine.sh b/bin/bundle-wine.sh
-index 7edb67a..51fb5b3 100755
+index ea15347..2768a8c 100755
 --- a/bin/bundle-wine.sh
 +++ b/bin/bundle-wine.sh
 @@ -40,6 +40,12 @@ case "$LOADER_TIMESTAMP" in
@@ -15,7 +15,7 @@ index 7edb67a..51fb5b3 100755
  
  # `make install` may rebuild any stale targets, including PE modules that need mingw.
  if [ -d "$MINGW_DIR/bin" ]; then
-@@ -4152,6 +4158,10 @@ check_build_loader() {
+@@ -4633,6 +4639,10 @@ check_build_loader() {
  # costs nothing.
  loader_preflight() {
      local expires now certs cert i id
@@ -26,7 +26,7 @@ index 7edb67a..51fb5b3 100755
      if [ ! -f "$LOADER_PROFILE" ]; then
          echo "Error: no provisioning profile at $LOADER_PROFILE"
          exit 1
-@@ -4211,6 +4221,104 @@ loader_preflight() {
+@@ -4692,6 +4702,109 @@ loader_preflight() {
      echo "  Loader: $LOADER_BUNDLE_ID, signed by $LOADER_IDENTITY_NAME (profile expires $expires)."
  }
  
@@ -81,13 +81,16 @@ index 7edb67a..51fb5b3 100755
 +    echo "  Loader: $LOADER_BUNDLE_ID from $LOADER_APP, signed by $LOADER_IDENTITY_NAME (profile expires $expires)."
 +}
 +
-+# loader_layout <macho>: the segments of <macho> without __LINKEDIT, where the
-+# signature lives, and the contents of every section, as otool prints them.
++# loader_layout <macho>: the protections of the segments of <macho> without
++# __LINKEDIT, where the signature lives, and the bytes of every section
++# without where they sit: Mach9 writes the source's git describe into
++# __info_plist, whose length then moves the sections after it and the
++# segments' vmaddr and vmsize, so only the bytes are the loader's code.
 +loader_layout() {
 +    local seg sect
 +    otool -l "$1" | awk '/^ *cmd LC_SEGMENT_64$/ { seg = 1; next }
 +        seg && /^ *segname / { name = $2; if (name == "__LINKEDIT") seg = 0; next }
-+        seg && /^ *(vmaddr|vmsize|maxprot|initprot) / { print name, $1, $2; next }
++        seg && /^ *(maxprot|initprot) / { print name, $1, $2; next }
 +        /^ *cmd / { seg = 0 }'
 +    otool -l "$1" | awk '/^ *sectname / { sect = $2 } /^ *segname / && sect != "" { print $2, sect; sect = "" }' |
 +        while read -r seg sect; do
@@ -99,7 +102,9 @@ index 7edb67a..51fb5b3 100755
 +                continue
 +            fi
 +            echo "== $seg,$sect"
-+            otool -X -s "$seg" "$sect" "$1"
++            # otool prints an address and then the bytes of the line: the
++            # addresses follow the section's placement, the bytes do not.
++            otool -X -s "$seg" "$sect" "$1" | cut -d' ' -f2-
 +        done
 +}
 +
@@ -131,7 +136,7 @@ index 7edb67a..51fb5b3 100755
  # The entitlements the loader claims on top of the profile's, for the hardened
  # runtime, which notarization and Mach9's install verification require. Each
  # lifts a restriction of the runtime that Wine runs into:
-@@ -4264,6 +4372,10 @@ com.apple.security.device.audio-input"
+@@ -4745,6 +4858,10 @@ com.apple.security.device.audio-input"
  # from Apple's server, which replaces the ad hoc signature.
  package_loader() {
      local app="$unixdir/wine.app" ents="$TMP_DIR/loader-entitlements.plist" key
@@ -142,7 +147,7 @@ index 7edb67a..51fb5b3 100755
      if [ ! -f "$app/Contents/MacOS/wine" ] || [ -L "$app/Contents/MacOS/wine" ]; then
          echo "Error: no loader binary at $UNIX_DIR/wine.app/Contents/MacOS/wine (make install"
          echo "builds it from Wine's arm64-patched branch at wine-11.23 or later)"
-@@ -4417,16 +4529,23 @@ check_loader_app() {
+@@ -4898,16 +5015,23 @@ check_loader_app() {
          echo "Error: $bundle/bin/wine --version failed"
          exit 1
      fi
